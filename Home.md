@@ -24,7 +24,7 @@ mvn -DskipTests install
 export MDQ_BUILD=~/mdq-server/
 export MDQ_HOME=/opt/mdq-server
 mkdir -p /opt/mdq-server/bin /opt/mdq-server/conf /opt/mdq-server/data /opt/mdq-server/logs
-cp $MDQ_BUILD/target/mdq-server-0.0.1-SNAPSHOT.jar $MDQ_HOME/bin
+cp $MDQ_BUILD/target/mdq-server-0.0.1-SNAPSHOT.jar $MDQ_HOME/bin/mdq-server.jar
 ```
 
 ##Run
