@@ -15,7 +15,7 @@ The project itself results in a self contained jetty based server that listens o
 ```
 git pull https://github.com/iay/mdq-server.git
 cd mdq-server
-mvn -DskipTests install 
+mvn -Prelease clean install 
 ```
 ###Install
 * create an APPHOME environment for your JAR - we will refere to ${MDQ_HOME}
@@ -28,7 +28,7 @@ cp $MDQ_BUILD/target/mdq-server-0.0.1-SNAPSHOT.jar $MDQ_HOME/bin/mdq-server.jar
 ```
 
 ##Run
-This project uses spring boot to get things rolling at startup. We can therefor use a few configuration files with command line overrides to tell the application where to find its configuration information.
+This project uses spring boot to get things rolling at startup. We can therefore use a few configuration files with command line overrides to tell the application where to find its configuration information.
 
 Example startup commands:
 
