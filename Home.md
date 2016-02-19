@@ -33,13 +33,15 @@ This project uses spring boot to get things rolling at startup. We can therefore
 Example startup commands:
 
 ```
-java -Dapp.home=${MDQ_HOME} -jar ${MDQ_HOME}/bin/mdq-server.jar --spring.config.location=file://${MDQ_HOME}/conf/mdq-server.properties
+java -Dapp.home=${MDQ_HOME} -jar ${MDQ_HOME}/bin/mdq-server.jar \
+        --spring.config.location=file://${MDQ_HOME}/conf/mdq-server.properties
 ```
 
 OR using sudo
 
 ```
-sudo java -Dapp.home=${MDQ_HOME} -jar ${MDQ_HOME}/bin/mdq-server.jar --spring.config.location=file://${MDQ_HOME}/conf/mdq-server.properties
+sudo java -Dapp.home=${MDQ_HOME} -jar ${MDQ_HOME}/bin/mdq-server.jar \
+        --spring.config.location=file://${MDQ_HOME}/conf/mdq-server.properties
 ```
 
 ###Template files
