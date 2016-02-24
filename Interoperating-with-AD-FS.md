@@ -25,14 +25,10 @@ $mdqBaseUri = "https://mdq.example.com/global"
 ## acceptance transform rules
 $rules = '
 @RuleName = "Transform ePPN to UPN"
-c:[Type == "urn:oid:1.3.6.1.4.1.5923.1.1.1.6"]
- => issue(Type = "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/upn", Issuer = c.Issuer, OriginalIssuer = c.OriginalIssuer, Value = c
-.Value, ValueType = c.ValueType);
+c:[Type == "urn:oid:1.3.6.1.4.1.5923.1.1.1.6"] => issue(Type = "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/upn", Issuer = c.Issuer, OriginalIssuer = c.OriginalIssuer, Value = c.Value, ValueType = c.ValueType);
 
 @RuleName = "Transform mail to mail"
-c:[Type == "urn:oid:0.9.2342.19200300.100.1.3"]
- => issue(Type = "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/emailaddress", Issuer = c.Issuer, OriginalIssuer = c.OriginalIssuer, 
-Value = c.Value, ValueType = c.ValueType);
+c:[Type == "urn:oid:0.9.2342.19200300.100.1.3"] => issue(Type = "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/emailaddress", Issuer = c.Issuer, OriginalIssuer = c.OriginalIssuer, Value = c.Value, ValueType = c.ValueType);
 '
 
 ## tag federated claims providers by putting the following in the
