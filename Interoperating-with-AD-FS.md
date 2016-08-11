@@ -4,7 +4,33 @@ Microsoft Active Directory Federation Services (AD FS) version 2.0 and 3.0 canno
 
 # Caveats
 
-The mdq-server instance must be accessible over HTTPS using a certificate trusted by the service account under which AD FS runs.
+The mdq-server instance must be accessible over HTTPS using a certificate trusted by the service account under which AD FS runs.  This may be accomplished using a proxy server to bridge requests made over HTTPS to an mdq-server instance.  For stunnel, assuming that the mdq-server instance is accessible via `http://192.0.2.100/global`, one could use a configuration similar to the following:
+
+```
+cert = /path/to/certificate
+key = /path/to/private-key
+ 
+[https]
+accept = 443
+connect = 192.0.2.100:80
+```
+
+For Apache httpd 2.4, that configuration would look something like the following:
+
+```
+<IfModule ssl_module>
+  <VirtualHost _default_:443>
+    SSLEngine on
+    SSLCertificateFile /path/to/certificate
+    SSLCertificatekeyFile /path/to/private-key
+
+    <IfModule proxy_http_module>
+      ProxyPassReverse "/global" http://192.0.2.100/global
+      ProxyPass "/global" http://192.0.20.100/global
+    </IfModule>
+  </VirtualHost>
+</IfModule>
+```
 
 Given an mdq-server deployment accessible over HTTPS, Active Directory Federation Services versions 2.0 and 3.0 cannot download metadata for entities with the `/` (forward slash) character in their entity IDs.  This happens because AD FS converts all occurrences of `%2F` in the URL-encoded (a/k/a percent-encoded) entity ID back into the `/` character, causing mdq-server to reject the entity metadata query with a HTTP 404 (not found) response.  As a workaround, encode the entity ID using SHA-1 and use that in the metadata URL, e.g., `http://md.iay.org.uk/static/entities/%7Bsha1%7D8dceff94e7b25f33596fe33e6e1543387bd373b0` for entity ID `https://idp2.iay.org.uk/idp/shibboleth`.
 
