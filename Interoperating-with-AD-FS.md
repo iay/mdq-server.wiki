@@ -34,6 +34,8 @@ For Apache httpd 2.4, that configuration would look something like the following
 
 Given an mdq-server deployment accessible over HTTPS, Active Directory Federation Services versions 2.0 and 3.0 cannot download metadata for entities with the `/` (forward slash) character in their entity IDs.  This happens because AD FS converts all occurrences of `%2F` in the URL-encoded (a/k/a percent-encoded) entity ID back into the `/` character, causing mdq-server to reject the entity metadata query with a HTTP 404 (not found) response.  As a workaround, encode the entity ID using SHA-1 and use that in the metadata URL, e.g., `http://md.iay.org.uk/static/entities/%7Bsha1%7D8dceff94e7b25f33596fe33e6e1543387bd373b0` for entity ID `https://idp2.iay.org.uk/idp/shibboleth`.
 
+AD FS 2.0 expects relying parties' signing certificates to be unique, but some SP operators re-use keying material (e.g., the same signing certificate for development and production instances).  To disable this constraint, install Update Rollup 3 for AD FS 2.0 and [follow these instructions to update the farm's database schema in the hotfix's release notes](https://support.microsoft.com/en-us/kb/2790338).
+
 # Implementation
 
 The below PowerShell script adds or removes claims provider and relying party trusts based on data provided by mdq-server.  Key features:
