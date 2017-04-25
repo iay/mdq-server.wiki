@@ -55,29 +55,19 @@ The below PowerShell script adds or removes claims provider and relying party tr
 $log_level = 1
 
 ## set the base URL of the MDQ service (requires HTTPS)
-$mdqBaseUrl = 'https://www.irtnog.org/mdq'
+$mdqBaseUrl = 'https://mdq-dev.ibrsp.org/global'
 
 ## set the farm's operating mode: 'idp', 'sp', or 'proxy'; this
 ## determines which kinds of trusts the script will maintain
 ## (respectively: relying party trusts, claims provider trusts, or
 ## both)
-$mode = 'proxy'
+$mode = 'sp'
 
 ## accept the REFEDS R&S attribute bundle (NB: includes scope check)
 $acceptance_transform_rules_scoped_template = '
 @RuleTemplate = "PassThroughClaims"
 @RuleName = "Pass through all Name claims"
 c:[Type == "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/name"]
- => issue(claim = c);
-
-@RuleTemplate = "PassThroughClaims"
-@RuleName = "Pass through all UPN claims"
-c:[Type == "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/upn"]
- => issue(claim = c);
-
-@RuleTemplate = "PassThroughClaims"
-@RuleName = "Pass through all E-Mail Address claims"
-c:[Type == "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/emailaddress"]
  => issue(claim = c);
 
 @RuleTemplate = "PassThroughClaims"
@@ -94,9 +84,17 @@ c:[Type == "urn:oid:1.3.6.1.4.1.5923.1.1.1.9", Value =~ getemailsuffixregex("IDP
 @RuleName = "Pass through all Name ID claims"
 c:[Type == "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier"]
  => issue(claim = c);
+
+@RuleName = "Transform ePPN to UPN"
+c:[Type == "urn:oid:1.3.6.1.4.1.5923.1.1.1.6"]
+ => issue(Type = "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/upn", Issuer = c.Issuer, OriginalIssuer = c.OriginalIssuer, Value = c.Value, ValueType = c.ValueType);
+
+@RuleName = "Transform mail to mail"
+c:[Type == "urn:oid:0.9.2342.19200300.100.1.3"]
+ => issue(Type = "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/emailaddress", Issuer = c.Issuer, OriginalIssuer = c.OriginalIssuer, Value = c.Value, ValueType = c.ValueType);
 '
 
-## accept commonly emitted attributes (NB: excludes scope check)
+## accept commonly emitted attributes (DANGER: EXCLUDES SCOPE CHECKS)
 $acceptance_transform_rules_unscoped_template = '
 @RuleTemplate = "PassThroughClaims"
 @RuleName = "Pass through all Name claims"
@@ -104,19 +102,27 @@ c:[Type == "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/name"]
  => issue(claim = c);
 
 @RuleTemplate = "PassThroughClaims"
-@RuleName = "Pass through all UPN claims"
-c:[Type == "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/upn"]
+@RuleName = "Pass through all eduPerson Principal Name claims (DANGER: NO SCOPE CHECK)"
+c:[Type == "urn:oid:1.3.6.1.4.1.5923.1.1.1.6"]
  => issue(claim = c);
 
 @RuleTemplate = "PassThroughClaims"
-@RuleName = "Pass through all E-Mail Address claims"
-c:[Type == "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/emailaddress"]
+@RuleName = "Pass through all eduPerson Scoped Affiliation claims (DANGER: NO SCOPE CHECK)"
+c:[Type == "urn:oid:1.3.6.1.4.1.5923.1.1.1.9"]
  => issue(claim = c);
 
 @RuleTemplate = "PassThroughClaims"
 @RuleName = "Pass through all Name ID claims"
 c:[Type == "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier"]
  => issue(claim = c);
+
+@RuleName = "Transform ePPN to UPN"
+c:[Type == "urn:oid:1.3.6.1.4.1.5923.1.1.1.6"]
+ => issue(Type = "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/upn", Issuer = c.Issuer, OriginalIssuer = c.OriginalIssuer, Value = c.Value, ValueType = c.ValueType);
+
+@RuleName = "Transform mail to mail"
+c:[Type == "urn:oid:0.9.2342.19200300.100.1.3"]
+ => issue(Type = "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/emailaddress", Issuer = c.Issuer, OriginalIssuer = c.OriginalIssuer, Value = c.Value, ValueType = c.ValueType);
 '
 
 ## send the REFEDS R&S attribute bundle to trusted relying parties
@@ -162,8 +168,8 @@ $issuance_authorization_rules = '
 #### ENVIRONMENT PREP
 ####
 
-## load PowerShell snap-in on Windows Server 2008 (incl. R2)
-if ([System.Environment]::OSVersion.Version.Major -eq 6) {
+## load PowerShell snap-in on Windows Server 2008 R2 and older
+if (([System.Environment]::OSVersion.Version.Major -eq 6) -and ([System.Environment]::OSVersion.Version.Minor -lt 3)) {
     Add-PSSnapin Microsoft.Adfs.PowerShell
 }
 
@@ -216,6 +222,15 @@ $utf8enc = New-Object -TypeName System.Text.UTF8Encoding
 
 ## query the MDQ service for the full list of entity IDs
 $entities = Invoke-RestMethod -Uri "$mdqBaseUrl/x-entity-list" -Method Get
+
+## if the response exceeds the 2-MiB default length limit for input
+## strings, parse the JSON ourselves
+if ($entities.GetType().Name -eq "String") {
+    [void][System.Reflection.Assembly]::LoadWithPartialName("System.Web.Extensions")
+    $parser = New-Object -TypeName System.Web.Script.Serialization.JavaScriptSerializer
+    $parser.MaxJsonLength = $entities.Length
+    $entities = $parser.DeserializeObject($entities)
+}
 
 ## process the entity list
 $federated_entities = @()
